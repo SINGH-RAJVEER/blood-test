@@ -1,0 +1,37 @@
+namespace bench
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n: u64 = 700
+	let cells = n * n
+	let a = Vec.filled<u64>(cells, 0)
+	let b = Vec.filled<u64>(cells, 0)
+	let c = Vec.filled<u64>(cells, 0)
+	let i: u64 = 0
+	while i < n {
+		let j: u64 = 0
+		while j < n {
+			a[i * n + j] = (i * 3 + j * 5) % 17 + 1
+			b[i * n + j] = (i * 7 + j * 11) % 13 + 1
+			j += 1
+		}
+		i += 1
+	}
+	let sum: u64 = 0
+	i = 0
+	while i < n {
+		let j: u64 = 0
+		while j < n {
+			let acc: u64 = 0
+			let k: u64 = 0
+			while k < n {
+				acc += a[i * n + k] * b[k * n + j]
+				k += 1
+			}
+			c[i * n + j] = acc
+			sum += acc
+			j += 1
+		}
+		i += 1
+	}
+	std.sys.Stdio.write_out("matmul: $sum\n")?
+}

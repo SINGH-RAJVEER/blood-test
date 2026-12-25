@@ -1,0 +1,48 @@
+namespace bench
+
+@overflow(wrap)
+fn lcg(x: u64) -> u64 {
+	x * 6364136223846793005 + 1442695040888963407
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n: u64 = 8_000_000
+	let arr = Vec.filled<u32>(n, 0)
+	let tmp = Vec.filled<u32>(n, 0)
+	let state: u64 = 0x1234_5678_9abc_def0
+	for i in 0..n {
+		state = lcg(state)
+		arr[i] = (state >> 32).to_u32()
+	}
+	let pass: u64 = 0
+	while pass < 4 {
+		let counts = Vec.filled<u64>(256, 0)
+		let shift = (pass * 8).to_u32()
+		for i in 0..n {
+			let d = ((arr[i] >> shift) & 255).to_u64()
+			counts[d] += 1
+		}
+		let pos: u64 = 0
+		for d in 0..256 {
+			let count = counts[d]
+			counts[d] = pos
+			pos += count
+		}
+		for i in 0..n {
+			let value = arr[i]
+			let d = ((value >> shift) & 255).to_u64()
+			let p = counts[d]
+			tmp[p] = value
+			counts[d] = p + 1
+		}
+		for i in 0..n {
+			arr[i] = tmp[i]
+		}
+		pass += 1
+	}
+	let sum: u64 = 0
+	for i in 0..n {
+		sum += arr[i].to_u64()
+	}
+	std.sys.Stdio.write_out("radix-sort: $sum ${arr[0]} ${arr[n - 1]}\n")?
+}

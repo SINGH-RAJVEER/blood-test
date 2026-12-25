@@ -1,0 +1,33 @@
+namespace bench
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let size: u64 = 1600
+	let max_iter: u64 = 200
+	let scale = size.to_f64()
+	let total: u64 = 0
+	let y: u64 = 0
+	while y < size {
+		let ci: f64 = (y.to_f64() * 2.0 / scale) - 1.0
+		let x: u64 = 0
+		while x < size {
+			let cr: f64 = (x.to_f64() * 3.0 / scale) - 2.0
+			let zr: f64 = 0.0
+			let zi: f64 = 0.0
+			let i: u64 = 0
+			while i < max_iter {
+				let zr2 = zr * zr
+				let zi2 = zi * zi
+				if zr2 + zi2 > 4.0 {
+					break
+				}
+				zi = 2.0 * zr * zi + ci
+				zr = zr2 - zi2 + cr
+				i += 1
+			}
+			total += i
+			x += 1
+		}
+		y += 1
+	}
+	std.sys.Stdio.write_out("mandelbrot: $total\n")?
+}

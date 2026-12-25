@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
+inputs:
+  nixpkgs:
+    url: github:cachix/devenv-nixpkgs/rolling
+  blood:
+    url: github:polyvariant/blood-nix/2a03691a9dabfdaacde49936a4664600a4cd279c
+    inputs:
+      nixpkgs:
+        follows: nixpkgs

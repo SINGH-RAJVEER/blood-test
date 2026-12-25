@@ -1,0 +1,28 @@
+namespace bench
+
+@overflow(wrap)
+fn lcg(x: u64) -> u64 {
+	x * 6364136223846793005 + 1442695040888963407
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let entries: u64 = 1_000_000
+	let map = Map.new<u64, u64>()
+	let state: u64 = 0x0123_4567_89ab_cdef
+	for i in 0..entries {
+		state = lcg(state)
+		map.insert(state, i)
+	}
+	let lookups: u64 = 2_000_000
+	let probe: u64 = 0x0123_4567_89ab_cdef
+	let sum: u64 = 0
+	let found: u64 = 0
+	for _ in 0..lookups {
+		probe = lcg(probe)
+		if map.lookup(probe) is .Some(value) {
+			sum += value
+			found += 1
+		}
+	}
+	std.sys.Stdio.write_out("hash-map: ${map.len()} $found $sum\n")?
+}

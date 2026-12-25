@@ -1,0 +1,29 @@
+namespace bench
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let chunk = "the quick brown fox jumps over the lazy dog\n"
+	let repeats: u64 = 1_000_000
+	let buf = std.bytes.Bytes.with_capacity(repeats * chunk.len())
+	let r: u64 = 0
+	while r < repeats {
+		buf.push_str(chunk)
+		r += 1
+	}
+	let bytes = buf.view_of()
+	let letters: u64 = 0
+	let spaces: u64 = 0
+	let newlines: u64 = 0
+	let i: u64 = 0
+	while i < bytes.len() {
+		let b = bytes[i]
+		if b == 32u8 {
+			spaces += 1
+		} else if b == 10u8 {
+			newlines += 1
+		} else if b >= 97u8 && b <= 122u8 {
+			letters += 1
+		}
+		i += 1
+	}
+	std.sys.Stdio.write_out("text-scan: $letters $spaces $newlines\n")?
+}
