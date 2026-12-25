@@ -1,0 +1,27 @@
+namespace bench
+
+/// Sieve of Eratosthenes: allocates a large byte buffer and counts primes.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n: u64 = 50_000_000
+	let sieve = Vec.filled<u8>(n, 1)
+	sieve[0] = 0
+	sieve[1] = 0
+	let p: u64 = 2
+	while p * p < n {
+		if sieve[p] == 1 {
+			let m = p * p
+			while m < n {
+				sieve[m] = 0
+				m += p
+			}
+		}
+		p += 1
+	}
+	let count: u64 = 0
+	for i in 0..n {
+		if sieve[i] == 1 {
+			count += 1
+		}
+	}
+	std.sys.Stdio.write_out("primes: $count\n")?
+}
