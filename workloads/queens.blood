@@ -1,0 +1,24 @@
+namespace bench
+
+// Enumerate every placement of thirteen non-attacking queens using recursive bit masks.
+fn solve(columns: u64, left: u64, right: u64) -> u64 {
+	let mask = 8_191u64
+	if columns == mask {
+		return 1
+	}
+	let free = mask - (columns | left | right)
+	let ways = 0u64
+	while free > 0 {
+		let bit = free & (mask + 1 - free)
+		free -= bit
+		let next_left = ((left | bit) << 1) & mask
+		let next_right = (right | bit) >> 1
+		ways += solve(columns | bit, next_left, next_right)
+	}
+	ways
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let solutions = solve(0, 0, 0)
+	std.sys.Stdio.write_out("queens: $solutions\n")?
+}

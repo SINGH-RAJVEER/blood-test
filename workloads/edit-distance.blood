@@ -1,0 +1,42 @@
+namespace bench
+
+// Compute Levenshtein distance with a rolling row and one out-of-alphabet symbol per four bytes.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n = 8_192u64
+	let a = Vec.filled<u8>(n, 0)
+	let b = Vec.filled<u8>(n, 0)
+	for i in 0..n {
+		let letter = (97 + (i * 31 + i / 13) % 26).to_u8()
+		a[i] = letter
+		if i % 4 == 0 {
+			b[i] = 33
+		} else {
+			b[i] = letter
+		}
+	}
+	let row = Vec.filled<u64>(n + 1, 0)
+	for j in 0..n {
+		row[j + 1] = j + 1
+	}
+	for i in 0..n {
+		let diagonal = i
+		row[0] = i + 1
+		for j in 0..n {
+			let above = row[j + 1]
+			let best = diagonal
+			if a[i] != b[j] {
+				best += 1
+			}
+			if above + 1 < best {
+				best = above + 1
+			}
+			if row[j] + 1 < best {
+				best = row[j] + 1
+			}
+			row[j + 1] = best
+			diagonal = above
+		}
+	}
+	let distance = row[n]
+	std.sys.Stdio.write_out("edit-distance: $distance\n")?
+}

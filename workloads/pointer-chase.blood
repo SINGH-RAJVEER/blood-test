@@ -1,0 +1,18 @@
+namespace bench
+
+// Follow four laps of a single full-period permutation across a 32 MiB table.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n = 4_194_304u64
+	let links = Vec.filled<u64>(n, 0)
+	for i in 0..n {
+		links[i] = (1_664_525 * i + 1_013_904_223) % n
+	}
+	let cursor = 17u64
+	let total = 0u64
+	let steps = 4 * n
+	for _ in 0..steps {
+		cursor = links[cursor]
+		total += cursor
+	}
+	std.sys.Stdio.write_out("pointer-chase: $total $cursor\n")?
+}

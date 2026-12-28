@@ -1,0 +1,42 @@
+namespace bench
+
+// Merge balanced sets of 64 permuted IDs, then compress paths during lookups.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n = 1_048_576u64
+	let parent = Vec.filled<u64>(n, 0)
+	for i in 0..n {
+		parent[i] = i
+	}
+	let span = 1u64
+	while span < 64 {
+		let i = 0u64
+		while i < n {
+			let a = ((i + span - 1) * 104_729) % n
+			let b = ((i + 2 * span - 1) * 104_729) % n
+			while parent[a] != a {
+				a = parent[a]
+			}
+			while parent[b] != b {
+				b = parent[b]
+			}
+			parent[b] = a
+			i += 2 * span
+		}
+		span *= 2
+	}
+	let roots = 0u64
+	let total = 0u64
+	for i in 0..n {
+		let v = i
+		while parent[v] != v {
+			let grand = parent[parent[v]]
+			parent[v] = grand
+			v = grand
+		}
+		if i == v {
+			roots += 1
+		}
+		total += v
+	}
+	std.sys.Stdio.write_out("union-find: $roots $total\n")?
+}

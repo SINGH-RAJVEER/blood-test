@@ -1,0 +1,31 @@
+namespace bench
+
+// Probe every hit and every gap of a sorted index in shuffled order.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n = 1_048_576u64
+	let keys = Vec.filled<u64>(n, 0)
+	for i in 0..n {
+		keys[i] = 2 * i
+	}
+	let hits = 0u64
+	let ranks = 0u64
+	let queries = n * 2
+	for i in 0..queries {
+		let key = (i * 1_664_525 + 101) % queries
+		let lo = 0u64
+		let hi = n
+		while lo < hi {
+			let mid = (lo + hi) / 2
+			if keys[mid] < key {
+				lo = mid + 1
+			} else {
+				hi = mid
+			}
+		}
+		ranks += lo
+		if lo < n && keys[lo] == key {
+			hits += 1
+		}
+	}
+	std.sys.Stdio.write_out("binary-search: $hits $ranks\n")?
+}

@@ -1,0 +1,32 @@
+namespace bench
+
+// Maintain a monotone deque over 256-sample windows of a falling sawtooth signal.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let period = 1_024u64
+	let width = 256u64
+	let windows = 16_777_216u64
+	let samples = windows + width - 1
+	let queue = Vec.filled<u64>(width, 0)
+	let head = 0u64
+	let tail = 0u64
+	let total = 0u64
+	for i in 0..samples {
+		let value = period - i % period
+		if head < tail && queue[head % width] + width <= i {
+			head += 1
+		}
+		while tail > head {
+			let previous = queue[(tail - 1) % width]
+			if period - previous % period > value {
+				break
+			}
+			tail -= 1
+		}
+		queue[tail % width] = i
+		tail += 1
+		if i + 1 >= width {
+			total += period - queue[head % width] % period
+		}
+	}
+	std.sys.Stdio.write_out("window-max: $total\n")?
+}

@@ -1,0 +1,34 @@
+namespace bench
+
+// Apply ten five-point sum stencils to a periodic grid, alternating the source and destination planes.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let side = 2_048u64
+	let cells = side * side
+	let grid = Vec.filled<u64>(cells * 2, 0)
+	for i in 0..cells {
+		grid[i] = (i * 73 + i / side) % 256
+	}
+	let src = 0u64
+	let dst = cells
+	for _ in 0..10 {
+		for y in 0..side {
+			let row = src + y * side
+			let up = src + ((y + side - 1) % side) * side
+			let down = src + ((y + 1) % side) * side
+			for x in 0..side {
+				let west = row + (x + side - 1) % side
+				let east = row + (x + 1) % side
+				let sum = grid[west] + grid[east] + grid[row + x] + grid[up + x] + grid[down + x]
+				grid[dst + y * side + x] = sum
+			}
+		}
+		let old = src
+		src = dst
+		dst = old
+	}
+	let total = 0u64
+	for i in 0..cells {
+		total += grid[src + i]
+	}
+	std.sys.Stdio.write_out("stencil: $total\n")?
+}

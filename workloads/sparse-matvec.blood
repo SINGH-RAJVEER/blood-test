@@ -1,0 +1,31 @@
+namespace bench
+
+// Multiply a compressed sparse row matrix by a dense vector with scattered column reads.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n = 262_144u64
+	let degree = 16u64
+	let offsets = Vec.filled<u64>(n + 1, 0)
+	let columns = Vec.filled<u64>(n * degree, 0)
+	let weights = Vec.filled<u64>(n * degree, 0)
+	let x = Vec.filled<u64>(n, 0)
+	for i in 0..n {
+		offsets[i + 1] = (i + 1) * degree
+		x[i] = i % 256
+		for k in 0..degree {
+			let j = i * degree + k
+			columns[j] = (i * 104_729 + k * 4_099) % n
+			weights[j] = k + 1
+		}
+	}
+	let total = 0u64
+	for i in 0..n {
+		let dot = 0u64
+		let j = offsets[i]
+		while j < offsets[i + 1] {
+			dot += weights[j] * x[columns[j]]
+			j += 1
+		}
+		total += dot
+	}
+	std.sys.Stdio.write_out("sparse-matvec: $total\n")?
+}

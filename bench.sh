@@ -6,15 +6,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$ROOT/build"
 WORKLOADS="$ROOT/workloads"
-mkdir -p "$BUILD"
 
 RUNS="${RUNS:-5}"
 COMPILE_RUNS="${COMPILE_RUNS:-3}"
-FILTER=()
 
 usage() {
 	cat <<'EOF'
-usage: ./bench.sh [--list] [WORKLOAD...]
+usage: ./bench.sh [--list | --all | WORKLOAD...]
 
 Runs every WORKLOAD pair in workloads/ (<name>.blood, <name>.rs and
 <name>.expected), or only the named workloads. Environment:
@@ -28,46 +26,48 @@ Runs every WORKLOAD pair in workloads/ (<name>.blood, <name>.rs and
 EOF
 }
 
-list_workloads() {
-	local path name
-	for path in "$WORKLOADS"/*.blood; do
-		name="$(basename "$path" .blood)"
-		if [[ -f "$WORKLOADS/$name.rs" && -f "$WORKLOADS/$name.expected" ]]; then
-			printf '%-16s %s\n' "$name" "$(<"$WORKLOADS/$name.expected")"
-		fi
-	done
-}
-
-while (($# > 0)); do
-	case "$1" in
-		-h|--help)
-			usage
-			exit 0
-			;;
-		--list)
-			list_workloads
-			exit 0
-			;;
-		--)
-			shift
-			while (($# > 0)); do
-				FILTER+=("$1")
-				shift
-			done
-			;;
-		-*)
-			echo "error: unknown option: $1" >&2
+export LC_ALL=C
+list_only=false
+case "${1:-}" in
+	-h|--help) usage; exit 0 ;;
+	--list|--all)
+		if (( $# != 1 )); then
 			usage >&2
 			exit 2
-			;;
-		*)
-			FILTER+=("$1")
-			shift
-			;;
-	esac
-done
+		fi
+		if [[ $1 == --list ]]; then
+			list_only=true
+		fi
+		shift
+		;;
+	--) shift ;;
+esac
 
-export LC_ALL=C
+selected=("$@")
+if (( $# == 0 )); then
+	for path in "$WORKLOADS"/*.blood; do
+		name=${path##*/}
+		selected+=("${name%.blood}")
+	done
+fi
+for name in "${selected[@]}"; do
+	if [[ ! "$name" =~ ^[a-z0-9-]+$ || ! -s "$WORKLOADS/$name.blood" ||
+		! -s "$WORKLOADS/$name.rs" || ! -s "$WORKLOADS/$name.expected" ]]; then
+		echo "error: unknown or incomplete workload: $name" >&2
+		exit 2
+	fi
+done
+if $list_only; then
+	for name in "${selected[@]}"; do
+		printf '%-16s %s\n' "$name" "$(<"$WORKLOADS/$name.expected")"
+	done
+	exit 0
+fi
+if [[ ! $RUNS =~ ^[1-9][0-9]*$ || ! $COMPILE_RUNS =~ ^[1-9][0-9]*$ ]]; then
+	echo "error: RUNS and COMPILE_RUNS must be positive integers" >&2
+	exit 2
+fi
+mkdir -p "$BUILD"
 
 TIME_BIN="${TIME_BIN:-$(type -P time || true)}"
 if [[ -z "$TIME_BIN" ]]; then
@@ -119,38 +119,11 @@ if [[ -n "$clang_bin" && -n "$lld_bin" ]]; then
 	RUST_LINK_ARGS=(-C "linker=$clang_bin" -C "link-arg=-fuse-ld=$lld_bin")
 fi
 
-selected=()
-for path in "$WORKLOADS"/*.blood; do
-	name="$(basename "$path" .blood)"
-	if [[ ! -f "$WORKLOADS/$name.rs" ]]; then
-		echo "error: $name has no matching .rs file" >&2
-		exit 1
-	fi
-	if [[ ! -f "$WORKLOADS/$name.expected" ]]; then
-		echo "error: $name has no matching .expected file" >&2
-		exit 1
-	fi
-	if ((${#FILTER[@]} == 0)); then
-		selected+=("$name")
-	else
-		for want in "${FILTER[@]}"; do
-			if [[ "$name" == "$want" ]]; then
-				selected+=("$name")
-				break
-			fi
-		done
-	fi
-done
-
-if ((${#FILTER[@]} > 0 && ${#selected[@]} == 0)); then
-	echo "error: no matching workloads: ${FILTER[*]}" >&2
-	exit 1
-fi
 
 T_NS=0
 T_RSS=0
 
-# Uses GNU time for peak RSS and the monotonic wall clock for elapsed time.
+# Uses GNU time for peak RSS and wall-clock timestamps for elapsed time.
 timed_run() {
 	local out_file="$1" log_file="$2" rss_file="$3"
 	shift 3
@@ -237,7 +210,7 @@ measure_binary() {
 		out_file="$BUILD/run-$name-$lang.out"
 		log="$BUILD/run-$name-$lang.err"
 		rss="$BUILD/run-$name-$lang.rss"
-		if ! timed_run "$out_file" "$log" "$rss" "$bin"; then
+		if ! timed_run "$out_file" "$log" "$rss" "$bin" < "$input"; then
 			cat "$log" >&2
 			echo "error: $name ($lang) exited nonzero" >&2
 			exit 1
@@ -271,6 +244,12 @@ for name in "${selected[@]}"; do
 	expected="$(<"$WORKLOADS/$name.expected")"
 	blood_out="$BUILD/workload-$name-blood"
 	rust_out="$BUILD/workload-$name-rust"
+	input=/dev/null
+	if [[ -f "$WORKLOADS/$name.awk" ]]; then
+		input=$(mktemp "$BUILD/input.XXXXXXXX")
+		trap 'rm -f "$input"' EXIT
+		awk -f "$WORKLOADS/$name.awk" > "$input"
+	fi
 
 	printf 'running %-16s ' "$name" >&2
 	measure_blood_compile "$name" "$blood_out"
@@ -288,6 +267,10 @@ for name in "${selected[@]}"; do
 	measure_binary "$name" rust "$rust_out" "$expected"
 	RUST_RUN_NS["$name"]="$RUN_NS"
 	RUST_RUN_KB["$name"]="$RUN_RSS"
+	if [[ $input != /dev/null ]]; then
+		rm -f "$input"
+		trap - EXIT
+	fi
 	printf 'done\n' >&2
 done
 

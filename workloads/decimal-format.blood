@@ -1,0 +1,18 @@
+namespace bench
+
+// Format four permutations of the integers below a million as newline-delimited decimal text.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let buf = std.bytes.Bytes.with_capacity(28_000_000)
+	let rows = 4_000_000u64
+	for i in 0..rows {
+		let value = (i * 104_729) % 1_000_000
+		buf.push_u64(value)
+		buf.push_byte(10)
+	}
+	let bytes = buf.view_of()
+	let sum = 0u64
+	for i in 0..bytes.len() {
+		sum += bytes[i].to_u64()
+	}
+	std.sys.Stdio.write_out("decimal-format: ${bytes.len()} $sum\n")?
+}

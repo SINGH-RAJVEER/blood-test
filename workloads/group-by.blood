@@ -1,0 +1,27 @@
+namespace bench
+
+// Aggregate sales over a dense account index with a hot key receiving every fourth record.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let groups = 262_144u64
+	let counts = Vec.filled<u64>(groups, 0)
+	let amounts = Vec.filled<u64>(groups, 0)
+	let rows = groups * 128
+	for i in 0..rows {
+		let account = (i * 104_729) % groups
+		if i % 4 == 0 {
+			account = 0
+		}
+		counts[account] += 1
+		amounts[account] += i % 1_024 + 1
+	}
+	let active = 0u64
+	let total = 0u64
+	for i in 0..groups {
+		if counts[i] > 0 {
+			active += 1
+			total += amounts[i]
+		}
+	}
+	let hot = amounts[0]
+	std.sys.Stdio.write_out("group-by: $active $total $hot\n")?
+}

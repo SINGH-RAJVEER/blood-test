@@ -1,0 +1,35 @@
+namespace bench
+
+// Transpose a 4096 by 4096 byte image in tiles and verify every output coordinate.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let side = 4_096u64
+	let tile = 32u64
+	let cells = side * side
+	let src = Vec.filled<u8>(cells, 0)
+	let dst = Vec.filled<u8>(cells, 0)
+	for i in 0..cells {
+		src[i] = ((i * 17 + (i / side) * 101) % 256).to_u8()
+	}
+	let blocks = side / tile
+	for by in 0..blocks {
+		for bx in 0..blocks {
+			for dy in 0..tile {
+				let y = by * tile + dy
+				for dx in 0..tile {
+					let x = bx * tile + dx
+					dst[x * side + y] = src[y * side + x]
+				}
+			}
+		}
+	}
+	let errors = 0u64
+	let total = 0u64
+	for i in 0..cells {
+		let value = dst[i].to_u64()
+		if value != ((i / side) * 17 + (i % side) * 101) % 256 {
+			errors += 1
+		}
+		total += value
+	}
+	std.sys.Stdio.write_out("transpose: $total $errors\n")?
+}

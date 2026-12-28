@@ -1,0 +1,37 @@
+namespace bench
+
+// Parse variable-width unsigned CSV fields and sum response bytes for server errors.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let chunk = "17,200,1024\n8,503,61\n112,404,0\n52,500,2048\n"
+	let repeats = 1_000_000u64
+	let buf = std.bytes.Bytes.with_capacity(repeats * chunk.len())
+	for _ in 0..repeats {
+		buf.push_str(chunk)
+	}
+	let data = buf.view_of()
+	let field = 0u64
+	let num = 0u64
+	let status = 0u64
+	let errors = 0u64
+	let total = 0u64
+	for i in 0..data.len() {
+		let byte = data[i].to_u64()
+		if byte == 44 {
+			if field == 1 {
+				status = num
+			}
+			field += 1
+			num = 0
+		} else if byte == 10 {
+			if status >= 500 {
+				errors += 1
+				total += num
+			}
+			field = 0
+			num = 0
+		} else {
+			num = num * 10 + byte - 48
+		}
+	}
+	std.sys.Stdio.write_out("csv-filter: $errors $total\n")?
+}

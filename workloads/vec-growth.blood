@@ -1,0 +1,22 @@
+namespace bench
+
+// Repeatedly allocate, grow and traverse short variable-length vectors in reverse order.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let batches = 524_288u64
+	let total = 0u64
+	let elements = 0u64
+	for batch in 0..batches {
+		let size = batch % 128 + 1
+		let values = Vec.new<u64>()
+		for j in 0..size {
+			values.push(batch + j)
+		}
+		let k = values.len()
+		elements += k
+		while k > 0 {
+			k -= 1
+			total += values[k]
+		}
+	}
+	std.sys.Stdio.write_out("vec-growth: $elements $total\n")?
+}

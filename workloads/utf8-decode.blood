@@ -1,0 +1,18 @@
+namespace bench
+
+// Decode a repeating mix of one-, two-, three- and four-byte Unicode scalars.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let chunk = "Aé水𐍈"
+	let repeats = 3_000_000u64
+	let text = ""
+	for _ in 0..repeats {
+		text.push(chunk)
+	}
+	let count = 0u64
+	let total = 0u64
+	for ch in text.chars() {
+		count += 1
+		total += ch.to_u64()
+	}
+	std.sys.Stdio.write_out("utf8-decode: ${text.len()} $count $total\n")?
+}

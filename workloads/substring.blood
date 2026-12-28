@@ -1,0 +1,41 @@
+namespace bench
+
+// Find overlapping matches with a KMP prefix table on repetitive text with near misses.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let pattern = std.bytes.of_str("abababa")
+	let chunk = "abababababaxabababx"
+	let repeats = 2_000_000u64
+	let buf = std.bytes.Bytes.with_capacity(repeats * chunk.len())
+	for _ in 0..repeats {
+		buf.push_str(chunk)
+	}
+	let data = buf.view_of()
+	let prefix = Vec.filled<u64>(pattern.len(), 0)
+	let k = 0u64
+	for i in 1..pattern.len() {
+		while k > 0 && pattern[k] != pattern[i] {
+			k = prefix[k - 1]
+		}
+		if pattern[k] == pattern[i] {
+			k += 1
+		}
+		prefix[i] = k
+	}
+	k = 0
+	let count = 0u64
+	let offsets = 0u64
+	for i in 0..data.len() {
+		while k > 0 && pattern[k] != data[i] {
+			k = prefix[k - 1]
+		}
+		if pattern[k] == data[i] {
+			k += 1
+		}
+		if k == pattern.len() {
+			count += 1
+			offsets += i + 1 - k
+			k = prefix[k - 1]
+		}
+	}
+	std.sys.Stdio.write_out("substring: $count $offsets\n")?
+}

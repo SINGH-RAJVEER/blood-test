@@ -1,0 +1,35 @@
+namespace bench
+
+// Intersect two packed membership indexes and enumerate set bits by clearing the lowest bit.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let words = 1_048_576u64
+	let a = Vec.filled<u64>(words, 0)
+	let b = Vec.filled<u64>(words, 0)
+	let items = words * 64
+	for i in 0..items {
+		let slot = (i * 104_729) % items
+		let word = slot / 64
+		let bit = 1u64 << (slot % 64)
+		if i % 3 == 0 {
+			a[word] = a[word] | bit
+		}
+		if i % 5 == 0 {
+			b[word] = b[word] | bit
+		}
+	}
+	let common = 0u64
+	let either = 0u64
+	for i in 0..words {
+		let intersection = a[i] & b[i]
+		let union_bits = a[i] | b[i]
+		while intersection > 0 {
+			intersection = intersection & (intersection - 1)
+			common += 1
+		}
+		while union_bits > 0 {
+			union_bits = union_bits & (union_bits - 1)
+			either += 1
+		}
+	}
+	std.sys.Stdio.write_out("bitmap: $common $either\n")?
+}

@@ -1,0 +1,22 @@
+namespace bench
+
+// Read a 32 MiB log from standard input and count lines and server errors.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let buf = std.bytes.Bytes.with_capacity(33_554_432)
+	while std.sys.Stdio.read_in(mut buf)? > 0 {}
+	let bytes = buf.view_of()
+	let lines = 0u64
+	let errors = 0u64
+	let start = true
+	for i in 0..bytes.len() {
+		let byte = bytes[i]
+		if start && byte == 53u8 {
+			errors += 1
+		}
+		start = byte == 10u8
+		if start {
+			lines += 1
+		}
+	}
+	std.sys.Stdio.write_out("stream-read: ${bytes.len()} $lines $errors\n")?
+}

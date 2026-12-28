@@ -1,0 +1,48 @@
+namespace bench
+
+// Insert a permutation into a binary min-heap and drain it in order.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+	let n = 1_048_576u64
+	let heap = Vec.filled<u64>(n, 0)
+	for i in 0..n {
+		let value = (i * 1_664_525 + 101) % n
+		let at = i
+		while at > 0 {
+			let parent = (at - 1) / 2
+			let up = heap[parent]
+			if up <= value {
+				break
+			}
+			heap[at] = up
+			at = parent
+		}
+		heap[at] = value
+	}
+	let size = n
+	let errors = 0u64
+	let sum = 0u64
+	while size > 0 {
+		let first = heap[0]
+		if first != n - size {
+			errors += 1
+		}
+		sum += first
+		size -= 1
+		let last = heap[size]
+		let at = 0u64
+		while at * 2 + 1 < size {
+			let child = at * 2 + 1
+			if child + 1 < size && heap[child + 1] < heap[child] {
+				child += 1
+			}
+			let down = heap[child]
+			if last <= down {
+				break
+			}
+			heap[at] = down
+			at = child
+		}
+		heap[at] = last
+	}
+	std.sys.Stdio.write_out("heap-queue: $sum $errors\n")?
+}
